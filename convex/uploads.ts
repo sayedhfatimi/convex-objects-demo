@@ -111,7 +111,8 @@ export const replace = mutation({
     checkType(contentType);
     const info = await owns(ctx, person, id);
     await checkUploads(ctx, person);
-    // The object's own expiry, so a replacement never extends its life.
+    // The component keeps the old expiry on replace; passing it as well is
+    // defence in depth, so a replacement never extends the object's life.
     const started = await objects.replace(ctx, info.id, {
       contentType,
       size,
