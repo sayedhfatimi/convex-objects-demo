@@ -12,6 +12,7 @@ import type * as activity from "../activity.js";
 import type * as auth from "../auth.js";
 import type * as constants from "../constants.js";
 import type * as errors from "../errors.js";
+import type * as files from "../files.js";
 import type * as guard from "../guard.js";
 import type * as hooks from "../hooks.js";
 import type * as limits from "../limits.js";
@@ -30,6 +31,7 @@ declare const fullApi: ApiFromModules<{
   auth: typeof auth;
   constants: typeof constants;
   errors: typeof errors;
+  files: typeof files;
   guard: typeof guard;
   hooks: typeof hooks;
   limits: typeof limits;

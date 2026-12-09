@@ -65,7 +65,8 @@ export const start = mutation({
       owner: person,
       contentType,
       size,
-      metadata: { name: name.slice(0, MAX_NAME) },
+      // The listing shows a pending object's declared size from here.
+      metadata: { name: name.slice(0, MAX_NAME), declaredSize: size },
       expiresAt: Date.now() + expiry * 60_000,
     });
     await spendUploads(ctx, person, size);

@@ -72,6 +72,11 @@ describe("safety", () => {
         "uploads.finish",
         "uploads.replace",
         "activity.mine",
+        "files.mine",
+        "files.link",
+        "files.linkWith",
+        "files.remove",
+        "files.note",
         "auth.signUpWithUsernamePassword",
       ]),
     );
@@ -95,6 +100,7 @@ describe("safety", () => {
     const fns = await publicFunctions();
     expect(fns.map((f) => f.name)).not.toContain("users.create");
     expect(fns.map((f) => f.name)).not.toContain("hooks.uploaded");
+    expect(fns.map((f) => f.name)).not.toContain("files.noteBudget");
     expect(fns.map((f) => f.name)).not.toContain("objects.credentials");
   });
 });
