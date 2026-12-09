@@ -74,8 +74,12 @@ export const start = mutation({
       size,
       // The listing shows a pending object's declared size from here.
       metadata: {
-        // By code point, so an emoji is never cut in half.
-        name: Array.from(name).slice(0, MAX_NAME).join(""),
+        // By code point, so an emoji is never cut in half. MAX_NAME code
+        // points fit in 2 × MAX_NAME UTF-16 units, so the name is bounded
+        // first and a long one is never split whole.
+        name: Array.from(name.slice(0, MAX_NAME * 2))
+          .slice(0, MAX_NAME)
+          .join(""),
         declaredSize: size,
       },
       expiresAt: Date.now() + expiry * 60_000,

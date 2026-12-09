@@ -213,6 +213,10 @@ export const move = mutation({
     if (!mine.ok) refuse("YOUR_DAILY_LIMIT", YOUR_DAILY_MOVES);
     const daily = await rateLimiter.check(ctx, "movesDaily");
     if (!daily.ok) refuse("DAILY_LIMIT", DAILY_LIMIT);
+    // No `bytesDaily` here: a move repoints the row, deletes the source's
+    // bytes and fires no `onUploaded`, so nothing charges it to the day's
+    // bytes. What it streams is bounded by `movesPerPerson` and `movesDaily`
+    // times `maxSize` (1 MB): 20 MB per person and 500 MB in all per day.
     // The component refuses an object that isn't ready (`NOT_READY`).
     const jobId = await objects.move(ctx, {
       from: info.id,
