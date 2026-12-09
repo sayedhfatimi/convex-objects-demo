@@ -3,7 +3,9 @@ import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import { action, internalMutation, mutation, query } from "./_generated/server";
 import { NOTES } from "./constants";
+import { DAILY_LIMIT, NOT_YOURS, refuse } from "./errors";
 import { owns, signedIn, throttle } from "./guard";
+import { rateLimiter } from "./limits";
 import { objects } from "./objects";
 import { checkUploads, spendUploads } from "./uploads";
 
@@ -169,3 +171,65 @@ export const noteBudget = internalMutation({
     return null;
   },
 });
+
+const vJob = v.object({
+  id: v.string(),
+  kind: v.string(),
+  status: v.union(v.literal("running"), v.literal("done"), v.literal("failed")),
+  progress: v.object({
+    objects: v.number(),
+    bytes: v.number(),
+    failed: v.number(),
+    skipped: v.optional(v.number()),
+  }),
+  error: v.optional(v.string()),
+  createdAt: v.number(),
+  finishedAt: v.optional(v.number()),
+});
+
+// #region move
+/**
+ * Moves the caller's ready object to the other store. The id stays: the
+ * same row is repointed once the bytes are verified there, keeping its
+ * metadata and `expiresAt`. Returns the job's id.
+ */
+export const move = mutation({
+  args: { id: v.string() },
+  returns: v.string(),
+  handler: async (ctx, { id }) => {
+    const person = await signedIn(ctx);
+    await throttle(ctx, person);
+    const info = await owns(ctx, person, id);
+    const daily = await rateLimiter.check(ctx, "movesDaily");
+    if (!daily.ok) refuse("DAILY_LIMIT", DAILY_LIMIT);
+    // The component refuses an object that isn't ready (`NOT_READY`).
+    const jobId = await objects.move(ctx, {
+      from: info.id,
+      to: { store: info.store === "scratch" ? "shelf" : "scratch" },
+    });
+    await rateLimiter.limit(ctx, "movesDaily");
+    await ctx.db.insert("moves", {
+      owner: person,
+      jobId,
+      objectId: info.id,
+      at: Date.now(),
+    });
+    return jobId;
+  },
+});
+
+/** A move's progress, for the person who started it only. */
+export const job = query({
+  args: { jobId: v.string() },
+  returns: v.union(vJob, v.null()),
+  handler: async (ctx, { jobId }) => {
+    const person = await signedIn(ctx);
+    const started = await ctx.db
+      .query("moves")
+      .withIndex("by_job", (q) => q.eq("jobId", jobId))
+      .unique();
+    if (started?.owner !== person) refuse("NOT_YOURS", NOT_YOURS);
+    return await objects.job(ctx, jobId);
+  },
+});
+// #endregion

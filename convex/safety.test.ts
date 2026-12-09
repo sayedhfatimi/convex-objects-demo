@@ -77,6 +77,8 @@ describe("safety", () => {
         "files.linkWith",
         "files.remove",
         "files.note",
+        "files.move",
+        "files.job",
         "auth.signUpWithUsernamePassword",
       ]),
     );
