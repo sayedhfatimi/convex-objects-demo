@@ -1,0 +1,754 @@
+:root {
+  color-scheme: light;
+  /* Valeon's palette, from @valeon-org/ui src/styles/globals.css (:root, and
+   * .dark below as [data-theme="dark"], set by public/theme-init.js and the
+   * theme toggle). --accent is Valeon's --primary: forest on light, gold on
+   * dark. */
+  --bg: hsl(145 30% 96%);
+  --fg: hsl(145 54% 9%);
+  --muted: hsl(145 15% 40%);
+  --line: hsl(145 20% 85%);
+  --card: hsl(0 0% 100%);
+  --code-bg: hsl(145 20% 92%);
+  --accent: hsl(145 54% 9%);
+  --pass: #1d7a3a;
+  --fail: #b42318;
+  --warn: #8a5a00;
+  font-family:
+    system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial,
+    sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+  background: var(--bg);
+  color: var(--fg);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: hsl(145 12% 10%);
+  --fg: hsl(47 18% 87%);
+  --muted: hsl(145 8% 64%);
+  --line: hsl(145 8% 20%);
+  --card: hsl(145 10% 13%);
+  --code-bg: hsl(145 10% 14%);
+  --accent: hsl(45 62% 60%);
+  --pass: #6fd08c;
+  --fail: #ff8a80;
+  --warn: #e7c26b;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+#root {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 2rem 1.25rem 3rem;
+}
+
+a {
+  color: var(--accent);
+}
+
+code,
+pre {
+  font-family:
+    ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 0.875em;
+}
+
+h1 {
+  margin: 0 0 0.5rem;
+  font-size: 2rem;
+}
+
+/* Light and dark renders of a logo: the page's theme shows one. */
+.on-dark,
+:root[data-theme="dark"] .on-light {
+  display: none;
+}
+
+:root[data-theme="dark"] .on-dark {
+  display: inline;
+}
+
+/* The lockup is the page's h1; its alt text is the heading. */
+header.site h1 img {
+  vertical-align: top;
+  height: 72px;
+  width: auto;
+  /* On a phone the lockup shrinks to the column, keeping its shape. */
+  max-width: 100%;
+  object-fit: contain;
+  object-position: left center;
+}
+
+header.site .tagline {
+  margin: 0 0 1rem;
+  font-weight: 600;
+}
+
+footer.site .endorsement {
+  display: inline-block;
+  margin-top: 0.75rem;
+}
+
+footer.site .endorsement img {
+  vertical-align: top;
+  height: 38.4px;
+  width: auto;
+}
+
+h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1.3rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+header.site .lede {
+  font-size: 1.15rem;
+  max-width: 48rem;
+}
+
+header.site nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+}
+
+/* A section: the two people side by side, beside the code; the code goes
+ * under them below 1100 px, and the people stack below 700 px. */
+.demo {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: 1.5rem;
+  padding: 2rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.demo:first-child {
+  margin-top: 1.5rem;
+}
+
+@media (max-width: 1099px) {
+  .demo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.intro p {
+  margin: 0 0 1rem;
+  max-width: 48rem;
+}
+
+.people {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1rem;
+}
+
+@media (max-width: 699px) {
+  .people {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.person {
+  min-width: 0;
+  padding: 0.75rem 1rem 1rem;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.person > p,
+.accept p,
+.minted p {
+  margin: 0 0 0.6rem;
+}
+
+h3.who {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.6rem;
+  margin: 0 0 0.6rem;
+  font-size: 0.95rem;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+h3.who .name {
+  color: var(--fg);
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 600;
+}
+
+h4 {
+  margin: 1rem 0 0.4rem;
+  font-size: 0.95rem;
+}
+
+.small {
+  font-size: 0.85rem;
+}
+
+.code-column {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+}
+
+figure.code {
+  margin: 0;
+}
+
+figure.code figcaption {
+  margin-bottom: 0.25rem;
+  color: var(--muted);
+}
+
+figure.code pre {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  overflow-x: auto;
+  max-height: 32rem;
+  background: var(--code-bg);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  line-height: 1.45;
+  font-size: 0.8em;
+}
+
+button {
+  font: inherit;
+  padding: 0.4rem 1rem;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  background: var(--accent);
+  color: var(--bg);
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: progress;
+}
+
+button.secondary,
+button.pick {
+  padding: 0.2rem 0.65rem;
+  background: transparent;
+  color: var(--accent);
+  font-size: 0.9rem;
+}
+
+button.pick {
+  border-color: var(--line);
+  color: var(--fg);
+  font-weight: 600;
+}
+
+button.pick[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--bg);
+}
+
+select,
+input {
+  font: inherit;
+  font-size: 0.9rem;
+  padding: 0.25rem 0.4rem;
+  max-width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--fg);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.form,
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.5rem;
+}
+
+.form {
+  margin-bottom: 0.5rem;
+}
+
+.form label {
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.token-input {
+  flex: 1 1 12rem;
+  min-width: 0;
+  font-family:
+    ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+}
+
+.rows {
+  list-style: none;
+  margin: 0.5rem 0 0;
+  padding: 0;
+}
+
+.rows li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.5rem;
+  padding: 0.45rem 0;
+}
+
+.rows li + li {
+  border-top: 1px dashed var(--line);
+}
+
+.rows li:has(> div) {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.rows li.closed {
+  opacity: 0.7;
+}
+
+.card-label {
+  font-weight: 600;
+}
+
+.tag {
+  display: inline-block;
+  margin-left: 0.25rem;
+  padding: 0 0.5rem;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  color: var(--accent);
+  font-size: 0.8em;
+}
+
+.tag-warn {
+  border-color: var(--warn);
+  color: var(--warn);
+}
+
+.state {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.state-pending {
+  color: var(--warn);
+}
+
+.state-accepted {
+  color: var(--pass);
+}
+
+.state-revoked,
+.state-expired {
+  color: var(--muted);
+}
+
+.grant-badge {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  margin-left: 0.4rem;
+  padding: 0 0.5rem;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--bg);
+  font-size: 0.8em;
+  font-weight: 600;
+}
+
+.countdown {
+  font-variant-numeric: tabular-nums;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.3rem 1rem;
+  margin: 0;
+}
+
+.facts dt {
+  color: var(--muted);
+}
+
+.facts dd {
+  margin: 0;
+  min-width: 0;
+}
+
+.facts dd .tag:first-child {
+  margin-left: 0;
+}
+
+.patterns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.pattern {
+  padding: 0 0.35rem;
+  background: var(--code-bg);
+  border-radius: 4px;
+}
+
+.minted {
+  margin: 0.5rem 0;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+}
+
+.token {
+  overflow-wrap: anywhere;
+  word-break: break-all;
+}
+
+.accept {
+  margin-top: 1rem;
+  padding-top: 0.25rem;
+  border-top: 1px solid var(--line);
+}
+
+.refusal p {
+  margin: 0.4rem 0;
+}
+
+.refused {
+  color: var(--warn);
+  font-weight: 600;
+}
+
+.code-tag {
+  padding: 0 0.35rem;
+  border: 1px solid var(--warn);
+  border-radius: 4px;
+  font-weight: 400;
+  font-size: 0.8em;
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+table.audit {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+table.audit th,
+table.audit td {
+  padding: 0.3rem 0.5rem 0.3rem 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+table.audit th {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+table.audit time {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+button.load-more {
+  margin-top: 0.5rem;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.limits {
+  padding: 2rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.limits ul {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin: 0;
+  padding-left: 1.25rem;
+  max-width: 52rem;
+}
+
+footer.site {
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+}
+
+/* System, Light or Dark, top right of the header. */
+header.site {
+  position: relative;
+}
+
+.theme-toggle {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: flex;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.theme-toggle legend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.theme-toggle button {
+  padding: 0.25rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  color: var(--fg);
+  font-size: 0.85rem;
+}
+
+.theme-toggle button + button {
+  border-left: 0;
+}
+
+.theme-toggle button:first-of-type {
+  border-radius: 6px 0 0 6px;
+}
+
+.theme-toggle button:last-of-type {
+  border-radius: 0 6px 6px 0;
+}
+
+.theme-toggle button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--bg);
+}
+
+@media (max-width: 599px) {
+  .theme-toggle {
+    position: static;
+    margin-bottom: 1rem;
+  }
+}
+
+/* --- convex-objects demo: one visitor, one panel per section. --- */
+
+.panel {
+  min-width: 0;
+  padding: 0.75rem 1rem 1rem;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.panel > p {
+  margin: 0 0 0.6rem;
+}
+
+.panel .actions + .refusal,
+.panel .form + .actions {
+  margin-top: 0.25rem;
+}
+
+/* The file input sits behind its label, which reads as a button. */
+.file-pick {
+  display: inline-block;
+  padding: 0.4rem 1rem;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.file-pick + input[type="file"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.file-pick:has(+ input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.file-pick:has(+ input:disabled) {
+  opacity: 0.5;
+  cursor: progress;
+}
+
+.upload-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.75rem;
+  margin: 0.6rem 0 0.2rem;
+}
+
+.upload-status progress {
+  flex: 1 1 8rem;
+  min-width: 6rem;
+  max-width: 16rem;
+  height: 0.6rem;
+  accent-color: var(--accent);
+}
+
+.quota {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 1.25rem;
+  margin: 0.6rem 0 0;
+  color: var(--muted);
+}
+
+.rows.objects li {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.object-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.6rem;
+}
+
+.object-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.objects .facts {
+  margin: 0.1rem 0 0.2rem;
+}
+
+.status,
+.event {
+  display: inline-block;
+  padding: 0 0.5rem;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.status-ready,
+.status-job-done,
+.event-uploaded,
+.event-replaced {
+  color: var(--pass);
+}
+
+.status-pending,
+.status-replacing,
+.status-deleting,
+.status-job-running {
+  color: var(--warn);
+}
+
+.status-failed,
+.status-job-failed {
+  color: var(--fail);
+}
+
+.status-deleted,
+.event-deleted {
+  color: var(--muted);
+}
+
+.failure {
+  color: var(--fail);
+  overflow-wrap: anywhere;
+}
+
+a.button-link {
+  display: inline-block;
+  padding: 0.2rem 0.65rem;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  font-size: 0.9rem;
+  text-decoration: none;
+}
+
+.replace {
+  margin-top: 0.4rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px dashed var(--line);
+  border-radius: 6px;
+}
+
+.dishonest-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1rem;
+}
+
+@media (max-width: 699px) {
+  .dishonest-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.dishonest p {
+  margin: 0.4rem 0;
+}
+
+.ask + .ask {
+  margin-top: 0.75rem;
+}
+
+.moved {
+  margin-top: 0.6rem;
+}
+
+.moved p {
+  margin: 0 0 0.4rem;
+}

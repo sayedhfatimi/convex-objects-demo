@@ -126,6 +126,7 @@ export const linkWith = query({
 });
 // #endregion
 
+// #region remove
 /** Deletes the caller's own object: a tombstone for an hour, then gone. */
 export const remove = mutation({
   args: { id: v.string() },
@@ -138,6 +139,7 @@ export const remove = mutation({
     return null;
   },
 });
+// #endregion
 
 // #region note
 /** Writes a fixed text object from the server, registered in one step. */
