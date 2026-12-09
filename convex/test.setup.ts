@@ -66,6 +66,7 @@ type InComponent = {
       db: {
         system: {
           query(table: string): { collect(): Promise<ScheduledRow[]> };
+          get(id: string): Promise<unknown>;
         };
       };
     }) => Promise<T>,
@@ -127,5 +128,13 @@ export async function storeFile(
   // own `verify.test.ts` does it).
   return await (t as unknown as InComponent).runInComponent("objects", (ctx) =>
     ctx.storage.store(new Blob([bytes], { type })),
+  );
+}
+
+/** Whether a file is still in the objects component's own file storage. */
+export async function fileExists(t: Demo, storageId: string): Promise<boolean> {
+  return await (t as unknown as InComponent).runInComponent(
+    "objects",
+    async (ctx) => (await ctx.db.system.get(storageId)) !== null,
   );
 }

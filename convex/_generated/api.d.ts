@@ -16,6 +16,7 @@ import type * as guard from "../guard.js";
 import type * as hooks from "../hooks.js";
 import type * as limits from "../limits.js";
 import type * as objects from "../objects.js";
+import type * as uploads from "../uploads.js";
 import type * as users from "../users.js";
 
 import type {
@@ -33,6 +34,7 @@ declare const fullApi: ApiFromModules<{
   hooks: typeof hooks;
   limits: typeof limits;
   objects: typeof objects;
+  uploads: typeof uploads;
   users: typeof users;
 }>;
 
