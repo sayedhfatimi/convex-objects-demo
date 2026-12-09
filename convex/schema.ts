@@ -22,4 +22,13 @@ export default defineSchema({
   })
     .index("by_owner", ["owner", "at"])
     .index("by_at", ["at"]),
+  /** Who started each move, so only they can watch its job. */
+  moves: defineTable({
+    owner: v.id("users"),
+    jobId: v.string(),
+    objectId: v.string(),
+    at: v.number(),
+  })
+    .index("by_owner", ["owner"])
+    .index("by_job", ["jobId"]),
 });
