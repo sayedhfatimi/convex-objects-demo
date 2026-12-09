@@ -225,9 +225,52 @@ describe("files.note", () => {
     await t.run((ctx) =>
       rateLimiter.limit(ctx, "uploadsPerPerson", { key: person, count: 40 }),
     );
+    const daily = () =>
+      t.run(
+        async (ctx) => (await rateLimiter.getValue(ctx, "uploadsDaily")).value,
+      );
+    const before = await daily();
     await expect(as.action(api.files.note, { note: 1 })).rejects.toMatchObject({
       data: { code: "YOUR_DAILY_LIMIT" },
     });
+    expect(await daily()).toBe(before);
     expect(await everything(t, person)).toEqual([]);
+  });
+});
+
+describe("writes", () => {
+  test("finish, remove, replace, move and note each take a writes token", async () => {
+    const t = setup();
+    const { id: person, as } = await signUp(t);
+    const ready = await upload(t, as, "hello");
+    const pending = await start(as, "later");
+    const storageId = await storeFile(t, "later", "text/plain");
+    // Empties the person's bucket, into debt so no refill frees a token.
+    await t.run((ctx) =>
+      rateLimiter.limit(ctx, "writes", {
+        key: person,
+        count: 10,
+        reserve: true,
+      }),
+    );
+    const calls = [
+      () => as.mutation(api.uploads.finish, { id: pending, storageId }),
+      () => as.mutation(api.files.remove, { id: ready }),
+      () =>
+        as.mutation(api.uploads.replace, {
+          id: ready,
+          contentType: "text/plain",
+          size: 3,
+        }),
+      () => as.mutation(api.files.move, { id: ready }),
+      () => as.action(api.files.note, { note: 0 }),
+    ];
+    for (const call of calls) {
+      await expect(call()).rejects.toMatchObject({
+        data: { code: "TOO_FAST" },
+      });
+    }
+    expect((await info(t, ready))?.status).toBe("ready");
+    expect((await info(t, pending))?.status).toBe("pending");
   });
 });

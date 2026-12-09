@@ -46,7 +46,7 @@ describe("sign-up", () => {
     }
   });
 
-  test("a burst refusal spends no daily budget", async () => {
+  test("a refused sign-up rolls back and spends no daily budget", async () => {
     vi.useFakeTimers();
     try {
       const t = setup();
