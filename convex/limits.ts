@@ -20,14 +20,16 @@ export const rateLimiter = new RateLimiter(components.rateLimiter, {
   // Per person, then global: each upload link (start, replace, note).
   uploadsPerPerson: { kind: "fixed window", rate: 40, period: DAY, start: 0 },
   uploadsDaily: { kind: "fixed window", rate: 2000, period: DAY, start: 0 },
-  // Global: the declared bytes of those links.
+  // Global: bytes stored. A link checks its declared size against it; the
+  // onUploaded hook charges the real size, into debt if need be.
   bytesDaily: {
     kind: "fixed window",
     rate: 500_000_000,
     period: DAY,
     start: 0,
   },
-  // Global: a move streams the bytes through an action.
+  // Per person, then global: a move streams the bytes through an action.
+  movesPerPerson: { kind: "fixed window", rate: 20, period: DAY, start: 0 },
   movesDaily: { kind: "fixed window", rate: 500, period: DAY, start: 0 },
 });
 // #endregion

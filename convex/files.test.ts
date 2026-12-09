@@ -94,6 +94,8 @@ describe("files.mine", () => {
     expect(mine.objects[1]).toMatchObject({ status: "deleted" });
     expect(mine.objects[1]?.deletedAt).toBeTypeOf("number");
     expect(mine.objects[2]?.status).toBe("failed");
+    // A failed upload was never verified: its declared size isn't shown.
+    expect(mine.objects[2]?.size).toBeUndefined();
     expect(mine.objects[2]?.failure).toMatch(/declared as image\/png/);
     expect(mine.objects[3]).toMatchObject({
       status: "ready",

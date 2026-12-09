@@ -10,6 +10,20 @@ import { v } from "convex/values";
 import { components, internal } from "./_generated/api";
 import { internalQuery } from "./_generated/server";
 
+// The hooks' generated types carry a plain string id, not the branded ObjectId.
+const uploadedHook = internal.hooks.uploaded as unknown as FunctionReference<
+  "mutation",
+  "internal",
+  UploadedEvent,
+  null
+>;
+const deletedHook = internal.hooks.deleted as unknown as FunctionReference<
+  "mutation",
+  "internal",
+  DeletedEvent,
+  null
+>;
+
 // #region stores
 const shared = {
   provider: "convex",
@@ -24,19 +38,8 @@ const shared = {
 export const objects = new Objects(components.objects, {
   credentials: internal.objects.credentials, // Convex stores need none: it returns null
   stores: { scratch: shared, shelf: shared },
-  // The hooks' generated types carry a plain string id, not the branded ObjectId.
-  onUploaded: internal.hooks.uploaded as unknown as FunctionReference<
-    "mutation",
-    "internal",
-    UploadedEvent,
-    null
-  >,
-  onDeleted: internal.hooks.deleted as unknown as FunctionReference<
-    "mutation",
-    "internal",
-    DeletedEvent,
-    null
-  >,
+  onUploaded: uploadedHook,
+  onDeleted: deletedHook,
 });
 // #endregion
 

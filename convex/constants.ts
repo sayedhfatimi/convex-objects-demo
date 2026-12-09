@@ -8,5 +8,8 @@ export const NOTES = [
   "A server-side write: no upload URL, no completeUpload.",
 ] as const;
 
-/** The longest file name kept for an object (shown only to its owner). */
+/** The longest file name kept for an object, in characters (shown only to its owner). */
 export const MAX_NAME = 80;
+
+/** The longest content type taken; the component checks only its essence. */
+export const MAX_TYPE = 100;

@@ -1,8 +1,9 @@
 /// <reference types="vite/client" />
 import type { ObjectId } from "@sayedhfatimi/convex-objects";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { api } from "./_generated/api";
+import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
+import { BAD_TYPE } from "./errors";
 import { rateLimiter } from "./limits";
 import { objects } from "./objects";
 import {
@@ -88,6 +89,40 @@ describe("uploads", () => {
     expect(row?.metadata).toEqual({ name: "x".repeat(80), declaredSize: 5 });
     expect(row?.expiresAt).toBeGreaterThan(startedAt);
     expect(row?.expiresAt).toBeLessThanOrEqual(startedAt + 10 * MINUTE);
+  });
+
+  test("a content type over 100 characters is refused by start and replace, spending nothing", async () => {
+    const t = setup();
+    const { as } = await signUp(t);
+    const { id } = await upload(t, as);
+    const long = `text/plain; x=${"a".repeat(100)}`;
+    const uploads = await spent(t, "uploadsDaily");
+    const bytes = await spent(t, "bytesDaily");
+    await expect(
+      as.mutation(api.uploads.start, { ...text("hello"), contentType: long }),
+    ).rejects.toMatchObject({
+      data: { code: "TYPE_REFUSED", message: BAD_TYPE },
+    });
+    await expect(
+      as.mutation(api.uploads.replace, { id, contentType: long, size: 5 }),
+    ).rejects.toMatchObject({
+      data: { code: "TYPE_REFUSED", message: BAD_TYPE },
+    });
+    expect(await spent(t, "uploadsDaily")).toBe(uploads);
+    expect(await spent(t, "bytesDaily")).toBe(bytes);
+    expect((await info(t, id))?.status).toBe("ready");
+  });
+
+  test("a name is cut at 80 characters without splitting an emoji", async () => {
+    const t = setup();
+    const { as } = await signUp(t);
+    const { id } = await as.mutation(api.uploads.start, {
+      ...text("hello"),
+      name: `${"x".repeat(79)}\u{1F600}tail`,
+    });
+    expect((await info(t, id))?.metadata?.name).toBe(
+      `${"x".repeat(79)}\u{1F600}`,
+    );
   });
 
   test("a type outside accept is refused with TYPE_REFUSED and spends no daily budget", async () => {
@@ -263,14 +298,67 @@ describe("uploads", () => {
     await other.as.mutation(api.uploads.start, text("hello"));
   });
 
-  test("start spends one upload and the declared bytes", async () => {
+  test("replace past the person's daily uploads is refused, spending nothing", async () => {
+    const t = setup();
+    const { id: person, as } = await signUp(t);
+    const { id } = await upload(t, as);
+    await t.run((ctx) =>
+      rateLimiter.limit(ctx, "uploadsPerPerson", { key: person, count: 39 }),
+    );
+    const uploads = await spent(t, "uploadsDaily");
+    await expect(
+      as.mutation(api.uploads.replace, {
+        id,
+        contentType: "text/plain",
+        size: 3,
+      }),
+    ).rejects.toMatchObject({ data: { code: "YOUR_DAILY_LIMIT" } });
+    expect(await spent(t, "uploadsDaily")).toBe(uploads);
+    expect((await info(t, id))?.status).toBe("ready");
+  });
+
+  test("start spends one upload and no bytes; the stored size is charged once it's ready", async () => {
     const t = setup();
     const { as } = await signUp(t);
     const uploads = await spent(t, "uploadsDaily");
     const bytes = await spent(t, "bytesDaily");
-    await as.mutation(api.uploads.start, { ...text(""), size: 1234 });
+    // Declares 1 byte, then stores 50: the real size is what's charged.
+    const { id } = await as.mutation(api.uploads.start, {
+      ...text(""),
+      size: 1,
+    });
     expect(await spent(t, "uploadsDaily")).toBe(uploads - 1);
-    expect(await spent(t, "bytesDaily")).toBe(bytes - 1234);
+    expect(await spent(t, "bytesDaily")).toBe(bytes);
+    const body = "b".repeat(50);
+    const storageId = await storeFile(t, body, "text/plain");
+    await as.mutation(api.uploads.finish, { id, storageId });
+    await settle(t);
+    expect((await info(t, id))?.size).toBe(50);
+    expect(await spent(t, "bytesDaily")).toBe(bytes - 50);
+  });
+
+  test("bytes charged past the day's budget leave a debt that refuses the next start, spending nothing", async () => {
+    const t = setup();
+    const { id: person, as } = await signUp(t);
+    // The hook's charge goes into debt rather than throwing past capacity.
+    await t.mutation(internal.hooks.uploaded, {
+      id: "x",
+      store: "scratch",
+      key: "k",
+      owner: person,
+      size: 600_000_000,
+      contentType: "text/plain",
+      replaced: false,
+      completedBy: "app",
+    } as never);
+    const bytes = await spent(t, "bytesDaily");
+    expect(bytes).toBe(500_000_000 - 600_000_000);
+    const uploads = await spent(t, "uploadsDaily");
+    await expect(
+      as.mutation(api.uploads.start, text("hello")),
+    ).rejects.toMatchObject({ data: { code: "DAILY_LIMIT" } });
+    expect(await spent(t, "uploadsDaily")).toBe(uploads);
+    expect(await spent(t, "bytesDaily")).toBe(bytes);
   });
 
   test("start refuses a signed-out caller", async () => {
