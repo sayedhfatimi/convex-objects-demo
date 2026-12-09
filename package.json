@@ -1,0 +1,35 @@
+{
+  "name": "convex-objects-demo",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "scripts": {
+    "dev": "vite",
+    "dev:backend": "CONVEX_AGENT_MODE=anonymous bunx --bun convex dev",
+    "build": "vite build",
+    "test": "vitest run --typecheck",
+    "lint:fix": "biome check --write .",
+    "check": "biome check . && tsc --noEmit -p . && tsc --noEmit -p convex && vitest run --typecheck"
+  },
+  "dependencies": {
+    "@convex-dev/auth": "2.1.0",
+    "@convex-dev/rate-limiter": "^0.4.3",
+    "@sayedhfatimi/convex-objects": "file:./vendor/sayedhfatimi-convex-objects-0.0.0.tgz",
+    "convex": "^1.51.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.10",
+    "@edge-runtime/vm": "5.0.0",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "convex-test": "0.0.76",
+    "typescript": "7.0.2",
+    "vite": "^8",
+    "vitest": "5.1.2"
+  }
+}
