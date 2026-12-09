@@ -2,6 +2,7 @@
 import type { ObjectId } from "@sayedhfatimi/convex-objects";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { api } from "./_generated/api";
+import { YOUR_DAILY_MOVES } from "./errors";
 import { rateLimiter } from "./limits";
 import { objects } from "./objects";
 import { type Demo, settle, setup, signUp, storeFile } from "./test.setup";
@@ -97,16 +98,43 @@ describe("files.move", () => {
     expect(await moves(t)).toEqual([]);
   });
 
-  test("a move spends one of the day's moves", async () => {
+  test("the 21st move of a person's day is refused; someone else can still move", async () => {
     const t = setup();
-    const { as } = await signUp(t);
-    const id = await upload(t, as);
-    const left = () =>
+    const a = await signUp(t);
+    const b = await signUp(t);
+    const mine = await upload(t, a.as);
+    const theirs = await upload(t, b.as);
+    await t.run((ctx) =>
+      rateLimiter.limit(ctx, "movesPerPerson", { key: a.id, count: 20 }),
+    );
+    const daily = () =>
       t.run(
         async (ctx) => (await rateLimiter.getValue(ctx, "movesDaily")).value,
       );
-    const before = await left();
+    const before = await daily();
+    await expect(
+      a.as.mutation(api.files.move, { id: mine }),
+    ).rejects.toMatchObject({
+      data: { code: "YOUR_DAILY_LIMIT", message: YOUR_DAILY_MOVES },
+    });
+    expect(await daily()).toBe(before);
+    expect(await moves(t)).toEqual([]);
+    await b.as.mutation(api.files.move, { id: theirs });
+    expect(await moves(t)).toHaveLength(1);
+  });
+
+  test("a move spends one of the person's and one of the day's moves", async () => {
+    const t = setup();
+    const { id: person, as } = await signUp(t);
+    const id = await upload(t, as);
+    const left = () =>
+      t.run(async (ctx) => [
+        (await rateLimiter.getValue(ctx, "movesPerPerson", { key: person }))
+          .value,
+        (await rateLimiter.getValue(ctx, "movesDaily")).value,
+      ]);
+    const [mine = 0, daily = 0] = await left();
     await as.mutation(api.files.move, { id });
-    expect(await left()).toBe(before - 1);
+    expect(await left()).toEqual([mine - 1, daily - 1]);
   });
 });

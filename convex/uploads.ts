@@ -2,8 +2,8 @@ import { vUploadTarget } from "@sayedhfatimi/convex-objects";
 import { v } from "convex/values";
 import type { Id } from "./_generated/dataModel";
 import { type MutationCtx, mutation } from "./_generated/server";
-import { EXPIRY_CHOICES, MAX_NAME } from "./constants";
-import { DAILY_LIMIT, refuse, YOUR_DAILY_LIMIT } from "./errors";
+import { EXPIRY_CHOICES, MAX_NAME, MAX_TYPE } from "./constants";
+import { BAD_TYPE, DAILY_LIMIT, refuse, YOUR_DAILY_LIMIT } from "./errors";
 import { owns, signedIn, throttle } from "./guard";
 import { rateLimiter } from "./limits";
 import { objects } from "./objects";
@@ -30,8 +30,10 @@ export async function checkUploads(
 }
 
 /**
- * Spends one upload link and its declared bytes. Called once the component
- * has accepted the upload, so `size` is a whole number within `maxSize`.
+ * Refuses a declared size the day's bytes can't hold, then spends one upload
+ * link. The bytes themselves are spent by the `onUploaded` hook, at the size
+ * actually stored. Called once the component has accepted the upload, so
+ * `size` is a whole number within `maxSize`.
  */
 export async function spendUploads(
   ctx: MutationCtx,
@@ -42,7 +44,11 @@ export async function spendUploads(
   if (!bytes.ok) refuse("DAILY_LIMIT", DAILY_LIMIT);
   await rateLimiter.limit(ctx, "uploadsPerPerson", { key: person });
   await rateLimiter.limit(ctx, "uploadsDaily");
-  await rateLimiter.limit(ctx, "bytesDaily", { count: size });
+}
+
+/** Refuses a content type too long to store (its parameters are kept). */
+function checkType(contentType: string): void {
+  if (contentType.length > MAX_TYPE) refuse("TYPE_REFUSED", BAD_TYPE);
 }
 
 // #region start
@@ -58,6 +64,7 @@ export const start = mutation({
   handler: async (ctx, { store, contentType, size, name, expiry }) => {
     const person = await signedIn(ctx);
     await throttle(ctx, person);
+    checkType(contentType);
     await checkUploads(ctx, person);
     // The component checks the type, the size and the person's quota.
     const { id, target } = await objects.createUpload(ctx, {
@@ -66,7 +73,11 @@ export const start = mutation({
       contentType,
       size,
       // The listing shows a pending object's declared size from here.
-      metadata: { name: name.slice(0, MAX_NAME), declaredSize: size },
+      metadata: {
+        // By code point, so an emoji is never cut in half.
+        name: Array.from(name).slice(0, MAX_NAME).join(""),
+        declaredSize: size,
+      },
       expiresAt: Date.now() + expiry * 60_000,
     });
     await spendUploads(ctx, person, size);
@@ -97,6 +108,7 @@ export const replace = mutation({
   handler: async (ctx, { id, contentType, size }) => {
     const person = await signedIn(ctx);
     await throttle(ctx, person);
+    checkType(contentType);
     const info = await owns(ctx, person, id);
     await checkUploads(ctx, person);
     // The object's own expiry, so a replacement never extends its life.

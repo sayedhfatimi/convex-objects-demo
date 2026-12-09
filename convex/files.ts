@@ -3,7 +3,7 @@ import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import { action, internalMutation, mutation, query } from "./_generated/server";
 import { NOTES } from "./constants";
-import { DAILY_LIMIT, NOT_YOURS, refuse } from "./errors";
+import { DAILY_LIMIT, NOT_YOURS, refuse, YOUR_DAILY_MOVES } from "./errors";
 import { owns, signedIn, throttle } from "./guard";
 import { rateLimiter } from "./limits";
 import { objects } from "./objects";
@@ -27,10 +27,14 @@ const vRow = v.object({
   deletedAt: v.optional(v.number()),
 });
 
-/** The verified size, else the size declared at `uploads.start`. */
+/**
+ * A pending object's size as declared at `uploads.start`; otherwise the
+ * verified size, if any (a failed upload's declared size is never shown).
+ */
 function sizeOf(o: ObjectInfo): number | undefined {
   const declared = o.metadata?.declaredSize;
-  return o.size ?? (typeof declared === "number" ? declared : undefined);
+  if (o.status === "pending" && typeof declared === "number") return declared;
+  return o.size;
 }
 
 /** What the register shows of an object: never its key or etag. */
@@ -144,6 +148,7 @@ export const note = action({
     const person = await signedIn(ctx);
     const body = NOTES[note] ?? "";
     // The limits are taken in a mutation first, and stay spent if `put` fails.
+    // Its bytes are spent by the `onUploaded` hook once `put` has stored them.
     await ctx.runMutation(internal.files.noteBudget, {
       person,
       size: new TextEncoder().encode(body).length,
@@ -160,7 +165,7 @@ export const note = action({
 });
 // #endregion
 
-/** A note's `writes` token and upload limits, refused before any write. */
+/** A note's `writes` token and upload link, refused before any write. */
 export const noteBudget = internalMutation({
   args: { person: v.id("users"), size: v.number() },
   returns: v.null(),
@@ -200,6 +205,10 @@ export const move = mutation({
     const person = await signedIn(ctx);
     await throttle(ctx, person);
     const info = await owns(ctx, person, id);
+    const mine = await rateLimiter.check(ctx, "movesPerPerson", {
+      key: person,
+    });
+    if (!mine.ok) refuse("YOUR_DAILY_LIMIT", YOUR_DAILY_MOVES);
     const daily = await rateLimiter.check(ctx, "movesDaily");
     if (!daily.ok) refuse("DAILY_LIMIT", DAILY_LIMIT);
     // The component refuses an object that isn't ready (`NOT_READY`).
@@ -207,6 +216,7 @@ export const move = mutation({
       from: info.id,
       to: { store: info.store === "scratch" ? "shelf" : "scratch" },
     });
+    await rateLimiter.limit(ctx, "movesPerPerson", { key: person });
     await rateLimiter.limit(ctx, "movesDaily");
     await ctx.db.insert("moves", {
       owner: person,
