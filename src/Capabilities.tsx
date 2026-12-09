@@ -49,7 +49,8 @@ export function Capabilities() {
     <>
       {ready ? (
         <p className="small muted">
-          Asking for your newest ready object, <code>{ready.name}</code>.
+          Asking for your newest ready object,{" "}
+          <code>{ready.name ?? ready.id}</code>.
         </p>
       ) : (
         <p className="small muted">
