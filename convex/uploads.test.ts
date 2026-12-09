@@ -125,6 +125,19 @@ describe("uploads", () => {
     );
   });
 
+  test("a very long name of emoji keeps 80 whole emoji, even where the bound falls inside one", async () => {
+    const t = setup();
+    const { as } = await signUp(t);
+    // 1 + 2 × 5,000 UTF-16 units: unit 160 falls inside an emoji.
+    const { id } = await as.mutation(api.uploads.start, {
+      ...text("hello"),
+      name: `x${"\u{1F600}".repeat(5_000)}`,
+    });
+    expect((await info(t, id))?.metadata?.name).toBe(
+      `x${"\u{1F600}".repeat(79)}`,
+    );
+  });
+
   test("a type outside accept is refused with TYPE_REFUSED and spends no daily budget", async () => {
     const t = setup();
     const { as } = await signUp(t);
