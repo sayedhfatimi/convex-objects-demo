@@ -16,6 +16,8 @@ export default defineConfig({
   test: {
     environment: "edge-runtime",
     passWithNoTests: true,
+    // Settling the component's Workpools takes a second or more per upload.
+    testTimeout: 30_000,
     env: { CONVEX_CLOUD_URL: "https://demo.test" },
     server: {
       deps: {

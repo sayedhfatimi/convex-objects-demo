@@ -48,21 +48,70 @@ export async function signUp(t: Demo) {
 }
 
 /**
- * Runs every scheduled function, the component's Workpools included
- * (verification, hooks, expiry). Needs `vi.useFakeTimers()`.
+ * Runs every scheduled function to the end, the component's Workpools
+ * included: verification and hooks, but also every object's expiry and its
+ * tombstone's purge, however far off. Needs `vi.useFakeTimers()`.
  */
 export async function drain(t: Demo): Promise<void> {
   await t.finishAllScheduledFunctions(vi.runAllTimers);
 }
+
+type ScheduledRow = { state: { kind: string }; scheduledTime: number };
 
 type InComponent = {
   runInComponent<T>(
     path: string,
     fn: (ctx: {
       storage: { store(blob: Blob): Promise<string> };
+      db: {
+        system: {
+          query(table: string): { collect(): Promise<ScheduledRow[]> };
+        };
+      };
     }) => Promise<T>,
   ): Promise<T>;
 };
+
+/** The objects component, its three Workpools and their batch workers. */
+const COMPONENTS = ["objects"].concat(
+  ...["verify", "transfer", "callbacks"].map((pool) => [
+    `objects/${pool}`,
+    `objects/${pool}/batchWorker`,
+  ]),
+);
+
+/**
+ * Runs, in time order, the scheduled work due within `windowMs` (default
+ * 30 s: verification, hooks and the pools' retries), moving the fake clock to
+ * each in turn. Unlike `drain`, an object's expiry stays scheduled.
+ */
+export async function settle(t: Demo, windowMs = 30_000): Promise<void> {
+  const until = Date.now() + windowMs;
+  const inComponent = (t as unknown as InComponent).runInComponent.bind(t);
+  for (let i = 0; i < 10_000; i++) {
+    await t.finishInProgressScheduledFunctions();
+    const lists = [
+      (await t.run((ctx) =>
+        ctx.db.system.query("_scheduled_functions").collect(),
+      )) as unknown as ScheduledRow[],
+    ];
+    for (const path of COMPONENTS) {
+      lists.push(
+        await inComponent(path, (ctx) =>
+          ctx.db.system.query("_scheduled_functions").collect(),
+        ),
+      );
+    }
+    const due = lists
+      .flat()
+      .filter((f) => f.state.kind === "pending")
+      .map((f) => f.scheduledTime);
+    const next = due.length ? Math.min(...due) : undefined;
+    if (next === undefined || next > until) return;
+    vi.advanceTimersByTime(Math.max(0, next - Date.now()));
+  }
+  throw new Error("settle: scheduled work never ran out");
+}
 
 /**
  * Writes bytes into the objects component's own file storage and returns the
