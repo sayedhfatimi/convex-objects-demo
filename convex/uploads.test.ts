@@ -85,7 +85,7 @@ describe("uploads", () => {
       size: 5,
       contentType: "text/plain",
     });
-    expect(row?.metadata).toEqual({ name: "x".repeat(80) });
+    expect(row?.metadata).toEqual({ name: "x".repeat(80), declaredSize: 5 });
     expect(row?.expiresAt).toBeGreaterThan(startedAt);
     expect(row?.expiresAt).toBeLessThanOrEqual(startedAt + 10 * MINUTE);
   });
