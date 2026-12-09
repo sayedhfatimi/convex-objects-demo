@@ -8,8 +8,7 @@
       "!**/dist",
       "!**/node_modules",
       "!**/*.tsbuildinfo",
-      "!.superpowers",
-      "!vendor"
+      "!.superpowers"
     ]
   },
   "formatter": { "enabled": true, "indentStyle": "space", "indentWidth": 2 },
