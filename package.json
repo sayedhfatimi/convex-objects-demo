@@ -7,10 +7,11 @@
   "scripts": {
     "dev": "vite",
     "dev:backend": "CONVEX_AGENT_MODE=anonymous bunx --bun convex dev",
+    "smoke": "bun scripts/smoke.ts",
     "build": "vite build",
     "test": "vitest run --typecheck",
     "lint:fix": "biome check --write .",
-    "check": "biome check . && tsc --noEmit -p . && tsc --noEmit -p convex && vitest run --typecheck"
+    "check": "biome check . && tsc --noEmit -p . && tsc --noEmit -p convex && tsc --noEmit -p scripts && vitest run --typecheck"
   },
   "dependencies": {
     "@convex-dev/auth": "2.1.0",
