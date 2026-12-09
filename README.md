@@ -67,15 +67,7 @@ bun run dev
 
 ## The component
 
-convex-objects is not on npm yet, so the demo installs a packed tarball of the component, `vendor/sayedhfatimi-convex-objects-0.0.0.tgz`, built from its `feat/object-storage-core` branch at commit `1dd34a6`. A fresh clone and CI install it without the component's repository.
-
-Once 0.1.0 is published, the switch is one line in `package.json`:
-
-```json
-"@sayedhfatimi/convex-objects": "^0.1.0"
-```
-
-then delete `vendor/` and run `bun install`.
+The demo installs the component from npm, [`@sayedhfatimi/convex-objects`](https://www.npmjs.com/package/@sayedhfatimi/convex-objects) (`^0.1.1`).
 
 ## Deploy
 

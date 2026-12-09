@@ -7,7 +7,7 @@
       "dependencies": {
         "@convex-dev/auth": "2.1.0",
         "@convex-dev/rate-limiter": "^0.4.3",
-        "@sayedhfatimi/convex-objects": "file:./vendor/sayedhfatimi-convex-objects-0.0.0.tgz",
+        "@sayedhfatimi/convex-objects": "^0.1.1",
         "convex": "^1.51.1",
         "react": "^19.3.1",
         "react-dom": "^19.3.1",
@@ -189,7 +189,7 @@
 
     "@rolldown/pluginutils": ["@rolldown/pluginutils@1.1.2", "", {}, "sha512-9r1cDtD0TxNBF9lVoW3Xj29xy+K+6581w4SN++wpqCDp+PG7i6hL1iU6H3pxy0ULkApALahn4s8uvN/AsKAIWA=="],
 
-    "@sayedhfatimi/convex-objects": ["@sayedhfatimi/convex-objects@./vendor/sayedhfatimi-convex-objects-0.0.0.tgz", { "dependencies": { "@convex-dev/workpool": "^0.5.1", "aws4fetch": "1.0.20", "convex-helpers": "^0.1.138" }, "peerDependencies": { "convex": "^1.51.1", "react": "^18.0.0 || ^19.0.0" }, "optionalPeers": ["react"] }, "sha512-gxUmT8fG0WMISb1axE1FZ5Y9OqTCqH4+rxU0ALfbozil0A6un8WrJLKLkPqKoBj2r2juUvEsoen5AcW3fdOh3Q=="],
+    "@sayedhfatimi/convex-objects": ["@sayedhfatimi/convex-objects@0.1.1", "", { "dependencies": { "@convex-dev/workpool": "^0.5.1", "aws4fetch": "1.0.20", "convex-helpers": "^0.1.138" }, "peerDependencies": { "convex": "^1.51.1", "react": "^18.0.0 || ^19.0.0" }, "optionalPeers": ["react"] }, "sha512-BDK4nezCO3ivV0LpITuCsTcCQC1by6U+Do5533jdfDmoXojmaJxHXacuiSIXLg1Kuc/dVFRs9cCW8YfpLXF/hQ=="],
 
     "@simplewebauthn/browser": ["@simplewebauthn/browser@14.2.0", "", {}, "sha512-NQlI3PqGBCJ6HN/VdEltGWr4fqPawbDftgULgMJKd9H84rcJ/I7u11zXjCz7hBHf3/RlhOhXIeuPJo7jbJhu7w=="],
 
