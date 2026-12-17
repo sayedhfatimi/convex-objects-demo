@@ -71,11 +71,15 @@ The demo installs the component from npm, [`@sayedhfatimi/convex-objects`](https
 
 ## Deploy
 
-The site is a static Vite build on Vercel, and Convex deploys with it. `vercel.json` sets the build command to `bunx convex deploy --cmd 'bun run build' --cmd-url-env-var-name VITE_CONVEX_URL`, so each build ships the backend first and then builds the page against it. The Vercel project has `CONVEX_DEPLOY_KEY` (Production) set to a production deploy key from the Convex dashboard.
+The site is a static Vite build served by a Cloudflare Worker (`convex-objects-demo`, assets only: `wrangler.jsonc`), and Convex deploys with it. `.github/workflows/deploy.yml` runs `bunx convex deploy --cmd 'bun run build' --cmd-url-env-var-name VITE_CONVEX_URL`, so each deploy ships the backend first and builds the page against it, then `bunx wrangler deploy` uploads `dist/`.
 
 **Merging to `main` deploys to production at once:** the Convex functions go to the production deployment and the page goes live, public from that build. Every limit, expiry and the retention cron ship with the merge.
 
-`vercel.json` also sets the security headers: `Referrer-Policy: no-referrer`, `X-Content-Type-Options: nosniff`, and a Content Security Policy whose `connect-src` allows only the page itself and `https://*.convex.cloud` and `wss://*.convex.cloud`, which covers the upload POST to the deployment's upload URL.
+- **Trigger:** a push to `main` deploys only when the repository variable `AUTO_DEPLOY` is `true`; otherwise the run deploys nothing and says so in a warning. Running the workflow by hand from `main` always deploys.
+- **Secrets:** `CONVEX_DEPLOY_KEY` (a production deploy key from the Convex dashboard) and `CLOUDFLARE_API_TOKEN` are secrets of the GitHub environment `cloudflare-production`, which admits only `main`. `CLOUDFLARE_ACCOUNT_ID` is a repository variable.
+- **Preview:** `.github/workflows/preview.yml` (run by hand from `main`) builds against the production Convex URL (the repository variable `CONVEX_URL`) and uploads a version to `https://preview-convex-objects-demo.sayedhfatimi.workers.dev/` without touching the live demo. It talks to production Convex, so sign-ups and uploads there are real.
+
+`public/_headers` sets the security headers, and the build copies it into `dist/` (`src/headers.test.ts` checks them): `Referrer-Policy: no-referrer`, `X-Content-Type-Options: nosniff`, and a Content Security Policy whose `connect-src` allows only the page itself and `https://*.convex.cloud` and `wss://*.convex.cloud`, which covers the upload POST to the deployment's upload URL.
 
 ## Licence
 
