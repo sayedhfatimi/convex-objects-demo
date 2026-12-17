@@ -73,7 +73,7 @@ The demo installs the component from npm, [`@sayedhfatimi/convex-objects`](https
 
 The site is a static Vite build served by a Cloudflare Worker (`convex-objects-demo`, assets only: `wrangler.jsonc`), and Convex deploys with it. `.github/workflows/deploy.yml` runs `bunx convex deploy --cmd 'bun run build' --cmd-url-env-var-name VITE_CONVEX_URL`, so each deploy ships the backend first and builds the page against it, then `bunx wrangler deploy` uploads `dist/`.
 
-**Merging to `main` deploys to production at once:** the Convex functions go to the production deployment and the page goes live, public from that build. Every limit, expiry and the retention cron ship with the merge.
+**Merging to `main` deploys to production at once (once `AUTO_DEPLOY` is on):** the Convex functions go to the production deployment and the page goes live, public from that build. Every limit, expiry and the retention cron ship with the merge.
 
 - **Trigger:** a push to `main` deploys only when the repository variable `AUTO_DEPLOY` is `true`; otherwise the run deploys nothing and says so in a warning. Running the workflow by hand from `main` always deploys.
 - **Secrets:** `CONVEX_DEPLOY_KEY` (a production deploy key from the Convex dashboard) and `CLOUDFLARE_API_TOKEN` are secrets of the GitHub environment `cloudflare-production`, which admits only `main`. `CLOUDFLARE_ACCOUNT_ID` is a repository variable.
