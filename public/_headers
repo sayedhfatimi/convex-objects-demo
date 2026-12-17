@@ -1,0 +1,6 @@
+# Response headers for every path, served by the Worker (wrangler.jsonc). The build copies this
+# file into dist/; wrangler reads it and doesn't upload it as an asset. Formerly in vercel.json.
+/*
+  Referrer-Policy: no-referrer
+  X-Content-Type-Options: nosniff
+  Content-Security-Policy: default-src 'self'; connect-src 'self' https://*.convex.cloud wss://*.convex.cloud; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'self'; form-action 'none'; object-src 'none'
