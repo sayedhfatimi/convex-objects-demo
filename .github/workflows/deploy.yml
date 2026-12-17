@@ -1,0 +1,95 @@
+# Deploys the demo: the Convex functions to the production deployment, then the page (dist/) to
+# the Worker convex-objects-demo (wrangler.jsonc).
+# Started by:
+#   - pushes to main: deploy only when the repository variable AUTO_DEPLOY is 'true'. It stays
+#     unset until the demo's hostname serves this Worker, so merging deploys nothing before
+#     cutover; such a run ends green with a warning and a job-summary line saying so;
+#   - workflow_dispatch: always deploys, from a ref the environment admits (main).
+# Secrets CONVEX_DEPLOY_KEY (a Convex production deploy key) and CLOUDFLARE_API_TOKEN live only in
+# the `cloudflare-production` environment (deployment branches: main), which the deploy job runs
+# in, so no other branch's workflow can read them. Variables: CLOUDFLARE_ACCOUNT_ID, AUTO_DEPLOY.
+# The first deploy creates the Worker, with no domain.
+# No analytics: the demo promises none, so no build sets a beacon token.
+name: deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # Decides whether to deploy. It runs outside the environment, so a gated run never enters it.
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      deploy: ${{ steps.decide.outputs.deploy }}
+    steps:
+      - name: Deploy switch (pushes need AUTO_DEPLOY)
+        id: decide
+        env:
+          EVENT: ${{ github.event_name }}
+          AUTO_DEPLOY: ${{ vars.AUTO_DEPLOY }}
+        run: |
+          if [ "$EVENT" = push ] && [ "$AUTO_DEPLOY" != true ]; then
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+            {
+              echo "### Skipped: auto-deploy is off"
+              echo "The repository variable \`AUTO_DEPLOY\` is not \`true\`, so this push deployed nothing."
+              echo "Run this workflow by hand from main to deploy."
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "::warning::AUTO_DEPLOY is not 'true': this push deployed nothing"
+          else
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  deploy:
+    needs: check
+    if: needs.check.outputs.deploy == 'true'
+    # CONVEX_DEPLOY_KEY and CLOUDFLARE_API_TOKEN live only here; the environment admits main alone
+    environment: cloudflare-production
+    # One deploy at a time, and a running deploy is never cancelled. The group lives on this job,
+    # not the workflow, so a gated run (this job skipped) never takes the slot; preview.yml has
+    # its own group.
+    concurrency:
+      group: convex-objects-demo-deploy
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      WRANGLER_SEND_METRICS: "false"
+    steps:
+      - name: Check out the demo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.5
+
+      - name: Cache bun installs
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+
+      - name: Install
+        run: bun install --frozen-lockfile
+
+      # Ships the backend first, then builds the page against it: `convex deploy` runs the build
+      # with VITE_CONVEX_URL set to the production deployment's URL.
+      - name: Deploy Convex and build the page
+        env:
+          CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}
+        run: bunx convex deploy --cmd 'bun run build' --cmd-url-env-var-name VITE_CONVEX_URL
+
+      - name: Deploy the Worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: bunx wrangler deploy --message "convex-objects-demo ${GITHUB_SHA:0:7}"
