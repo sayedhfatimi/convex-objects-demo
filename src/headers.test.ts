@@ -24,6 +24,7 @@ const parse = (text: string) => {
     const rule = rules.at(-1);
     if (!rule) throw new Error(`header before any URL pattern: ${line}`);
     const colon = line.indexOf(":");
+    if (colon === -1) throw new Error(`header line with no colon: ${line}`);
     rule.headers.push([
       line.slice(0, colon).trim(),
       line.slice(colon + 1).trim(),
@@ -38,5 +39,14 @@ describe("public/_headers", () => {
     expect(rules.map((rule) => rule.pattern)).toEqual(["/*"]);
     expect(Object.fromEntries(rules[0].headers)).toEqual(EXPECTED);
     expect(rules[0].headers).toHaveLength(Object.keys(EXPECTED).length);
+  });
+
+  it("the parser refuses a malformed file instead of misreading it", () => {
+    expect(() => parse("  Referrer-Policy: no-referrer\n")).toThrow(
+      "header before any URL pattern",
+    );
+    expect(() => parse("/*\n  Referrer-Policy no-referrer\n")).toThrow(
+      "header line with no colon",
+    );
   });
 });
